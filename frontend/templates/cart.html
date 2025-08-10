@@ -1,0 +1,328 @@
+{% extends "base.html" %}
+{% block title %}Cart - Marvel Collectibles{% endblock %}
+{% block body %}
+<h3 class="glow-text mb-4">⚡ Your Cart Items</h3>
+{% if cart and cart["items"] %}
+<div class="card mb-4">
+    <div class="card-header" style="background: linear-gradient(90deg, rgba(0, 212, 255, 0.2), rgba(255, 0, 128, 0.2)); border-bottom: 1px solid var(--border-glow);">
+        <h5 class="mb-0" style="color: var(--neon-cyan);">🎯 SELECTED ASSETS</h5>
+    </div>
+    <div class="card-body">
+        <div id="cart-list" class="list-group list-group-flush">
+            {% for it in cart["items"] %}
+            <div class="list-group-item d-flex align-items-start" data-item='{{ it | tojson }}' style="border-radius: 10px; margin-bottom: 15px;">
+                {% set raw_img = it.get('image') or (it.get('product') and (it['product'].get('image') or it['product'].get('image_url'))) %}
+                {% if raw_img and (raw_img.startswith('/') or raw_img.startswith('http')) %}
+                {% set img_src = raw_img %}
+                {% elif raw_img %}
+                {% set img_src = '/static/img/' + raw_img %}
+                {% else %}
+                {% set img_src = '/static/img/000.logo.png' %}
+                {% endif %}
+                <div class="me-3 position-relative">
+                    <img src="{{ img_src }}" class="thumb" alt="{{ it.get('name','figurine')|e }}" onerror="this.src='/static/img/000.logo.png'" style="width:80px;height:80px;object-fit:cover;border-radius:10px;">
+                    <div class="position-absolute top-0 start-0 w-100 h-100" style="background: linear-gradient(45deg, transparent, rgba(0, 212, 255, 0.1)); border-radius: 10px; pointer-events: none;"></div>
+                </div>
+                <div class="flex-fill">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                            <div class="fw-bold item-name" style="color: var(--neon-cyan); font-family: 'Orbitron', monospace;">
+                                {{ it.get('product', {}).get('name', it.get('name', 'Unknown Asset')) }}
+                            </div>
+                            <div class="text-muted small" style="color: var(--text-secondary);">
+                                🔹 Asset ID: {{ it.get('product_id', it.get('product',{}).get('id','-')) }}
+                            </div>
+                        </div>
+                        <div class="text-end">
+                            <div class="mb-1">
+                                <strong class="item-price price" data-usd="{{ '%.2f'|format(it.price if it.price else (it.get('product',{}).get('price',0))) }}">
+                                ${{ '%.2f'|format(it.price if it.price else (it.get('product',{}).get('price',0))) }}
+                                </strong>
+                            </div>
+                            <div class="text-muted small">per unit</div>
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="qty-controls d-flex align-items-center">
+                            <button class="btn btn-outline-secondary btn-sm dec-qty me-2" style="border-radius: 50%; width: 35px; height: 35px; display: flex; align-items: center; justify-content: center;">-</button>
+                            <input type="number" class="form-control form-control-sm qty-input mx-2" value="{{ it.qty }}" min="1" style="width:60px; text-align:center; background: rgba(0, 212, 255, 0.1); border: 1px solid var(--neon-cyan); color: var(--neon-cyan); border-radius: 8px;" />
+                            <button class="btn btn-outline-secondary btn-sm inc-qty me-3" style="border-radius: 50%; width: 35px; height: 35px; display: flex; align-items: center; justify-content: center;">+</button>
+                            <button class="btn btn-link btn-sm remove-btn" style="color: var(--neon-magenta); text-decoration: none; font-weight: 600; text-transform: uppercase; letter-spacing: 1px;">
+                                🗑️ Delete
+                            </button>
+                        </div>
+                        <div class="text-end">
+                            <div class="fw-bold item-subtotal" data-usd="{{ '%.2f'|format((it.price * it.qty) if it.price and it.qty else 0) }}" style="color: var(--neon-green); font-family: 'Orbitron', monospace; font-size: 1.2rem; text-shadow: 0 0 5px var(--neon-green);">
+                                ${{ '%.2f'|format((it.price * it.qty) if it.price and it.qty else 0) }}
+                            </div>
+                            <div class="text-muted small">subtotal</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<div class="card mb-4" style="background: linear-gradient(135deg, rgba(26, 26, 26, 0.95), rgba(13, 13, 13, 0.95)); border: 2px solid var(--neon-green);">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h4 class="mb-1" style="color: var(--neon-green); font-family: 'Orbitron', monospace;">
+                    ⚡ TOTAL ASSETS VALUE
+                </h4>
+                <p class="mb-0 text-muted">Currency: <span id="currency-label" style="color: var(--neon-cyan);">USD</span></p>
+            </div>
+            <div class="text-end">
+                <div class="display-6 fw-bold mb-2" style="color: var(--neon-green); font-family: 'Orbitron', monospace; text-shadow: 0 0 15px var(--neon-green);">
+                    <span id="cart-total-usd" data-usd="{{ '%.2f'|format(cart.total if cart.total is defined else (cart['items'] | sum(attribute='price') | float)) }}">
+                    $0.00
+                    </span>
+                </div>
+                <button id="checkoutBtn" class="btn btn-success btn-lg" style="min-width: 200px; font-family: 'Orbitron', monospace; font-weight: 700; letter-spacing: 2px;">
+                    🚀 INITIATE TRANSFER
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% else %}
+<div class="card text-center" style="min-height: 300px; display: flex; align-items: center; justify-content: center;">
+    <div class="card-body">
+        <div class="mb-4">
+            <div style="font-size: 4rem; color: var(--neon-cyan); opacity: 0.7;">📡</div>
+        </div>
+        <h4 style="color: var(--neon-cyan); font-family: 'Orbitron', monospace;">YOUR CART IS EMPTY</h4>
+        <p class="mb-4" style="color: var(--text-secondary);">No Collectibles detected in your cart. Initiate acquisition protocol.</p>
+        <a href="/" class="btn btn-primary" style="font-family: 'Orbitron', monospace; font-weight: 600;">
+            🎯 ACCESS COLLECTIBLES
+        </a>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+{{ super() }}
+<script>
+    async function updateCartUI() {
+      // Update badge
+      await window.updateCartCount();
+      // Update totals
+      const currency = localStorage.getItem('currency') || '{{ default_currency }}';
+      formatPrices(currency);
+    }
+
+    // Currency Settings
+    const RATES = {"USD":1.0,"EUR":0.92,"INR":83.0};
+
+    // currency select setup
+    const currencySelect = document.getElementById('currency');
+    const opts = {{ currency_options|tojson }};
+    const defaultC = localStorage.getItem('currency') || '{{ default_currency }}';
+    
+    // Clear existing options before adding new ones
+    currencySelect.innerHTML = '';
+    opts.forEach(c => {
+      const o = document.createElement('option');
+      o.value = c;
+      o.text = c;
+      currencySelect.appendChild(o);
+    });
+    currencySelect.value = defaultC;
+
+    function formatPrices(currency) {
+      document.querySelectorAll('.item-price').forEach(el => {
+        const usd = parseFloat(el.dataset.usd || '0');
+        const rate = RATES[currency] || 1.0;
+        const v = usd * rate;
+        let sym = '$';
+        if(currency === 'EUR') sym = '€';
+        if(currency === 'INR') sym = '₹';
+        el.textContent = sym + v.toFixed(2);
+      });
+      
+      document.querySelectorAll('.item-subtotal').forEach(el => {
+        const usd = parseFloat(el.dataset.usd || '0');
+        const rate = RATES[currency] || 1.0;
+        const v = usd * rate;
+        let sym = '$';
+        if(currency === 'EUR') sym = '€';
+        if(currency === 'INR') sym = '₹';
+        el.textContent = sym + v.toFixed(2);
+      });
+
+      const totalUsd = Array.from(document.querySelectorAll('.item-subtotal'))
+        .reduce((acc, el) => acc + (parseFloat(el.dataset.usd || '0')), 0);
+      const totalEl = document.getElementById('cart-total-usd');
+      const totalRate = RATES[currency] || 1.0;
+      const totalValue = totalUsd * totalRate;
+      let totalSym = '$';
+      if(currency === 'EUR') totalSym = '€';
+      if(currency === 'INR') totalSym = '₹';
+      totalEl.textContent = totalSym + totalValue.toFixed(2);
+      document.getElementById('currency-label').textContent = currency;
+    }
+
+    currencySelect.addEventListener('change', e => {
+      const currency = e.target.value;
+      localStorage.setItem('currency', currency);
+      formatPrices(currency);
+    });
+
+    // initial price formatting
+    formatPrices(defaultC);
+
+    // Provide a safe wrapper / fallback for updateCartCount if not defined in base.html
+    if (!window.updateCartCount) {
+      window.updateCartCount = async function(userId = null) {
+        try {
+          const pageUserId = document.body && document.body.dataset && document.body.dataset.userId;
+          const uid = userId || pageUserId || 1;
+          const resp = await fetch(`/api/cart/count?user_id=${encodeURIComponent(uid)}`);
+          if (!resp.ok) return;
+          const json = await resp.json();
+          document.getElementById('cart-count').textContent = (json.count || 0);
+        } catch (err) {
+          console.warn('updateCartCount failed, using DOM fallback', err);
+          const localCount = Array.from(document.querySelectorAll('.qty-input'))
+                                  .reduce((acc, el) => acc + (parseInt(el.value||'0', 10) || 0), 0);
+          document.getElementById('cart-count').textContent = localCount;
+        }
+      }
+    }
+
+    // helper: update the badge from DOM instantly
+    function updateCartBadgeFromDOM() {
+      const localCount = Array.from(document.querySelectorAll('.qty-input'))
+                              .reduce((acc, el) => acc + (parseInt(el.value||'0', 10) || 0), 0);
+      document.getElementById('cart-count').textContent = localCount;
+    }
+
+    // Wire up per-item controls
+    document.querySelectorAll('#cart-list .list-group-item').forEach(node=>{
+      const qtyInput = node.querySelector('.qty-input');
+      const inc = node.querySelector('.inc-qty');
+      const dec = node.querySelector('.dec-qty');
+      const removeBtn = node.querySelector('.remove-btn');
+
+      function computeAndDisplay(qty, priceUsd){
+        const subtotalUsd = qty * priceUsd;
+        node.querySelector('.item-subtotal').dataset.usd = subtotalUsd.toFixed(2);
+        const currency = localStorage.getItem('currency') || '{{ default_currency }}';
+        formatPrices(currency);
+      }
+
+      // read product id safely from dataset item JSON
+      function readItemData() {
+        try {
+          return JSON.parse(node.dataset.item || '{}');
+        } catch(e) {
+          return {};
+        }
+      }
+
+      async function sendUpdateToServer(product_id, qty) {
+        try {
+          await fetch('/api/cart/update', {
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({ user_id:1, product_id: product_id, qty: qty })
+          });
+        } catch(e){
+          console.error('cart update failed', e);
+        }
+      }
+
+      inc.addEventListener('click', async ()=>{
+        let qty = parseInt(qtyInput.value||'1',10);
+        qty++;
+        qtyInput.value = qty;
+        const data = readItemData();
+        const priceUsd = parseFloat(node.querySelector('.item-price').dataset.usd || '0');
+        computeAndDisplay(qty, priceUsd);
+
+        await sendUpdateToServer(data.product_id || (data.product && data.product.id), qty);
+        updateCartBadgeFromDOM();
+        window.updateCartCount();
+      });
+
+      dec.addEventListener('click', async ()=>{
+        let qty = parseInt(qtyInput.value||'1',10);
+        if(qty <= 1) return;
+        qty--;
+        qtyInput.value = qty;
+        const data = readItemData();
+        const priceUsd = parseFloat(node.querySelector('.item-price').dataset.usd || '0');
+        computeAndDisplay(qty, priceUsd);
+
+        await sendUpdateToServer(data.product_id || (data.product && data.product.id), qty);
+        updateCartBadgeFromDOM();
+        window.updateCartCount();
+      });
+
+      qtyInput.addEventListener('change', async ()=> {
+        let qty = parseInt(qtyInput.value||'1',10);
+        if(qty < 1) qty = 1;
+        qtyInput.value = qty;
+        const data = readItemData();
+        const priceUsd = parseFloat(node.querySelector('.item-price').dataset.usd || '0');
+        computeAndDisplay(qty, priceUsd);
+
+        await sendUpdateToServer(data.product_id || (data.product && data.product.id), qty);
+        updateCartBadgeFromDOM();
+        window.updateCartCount();
+      });
+
+      // Remove items from the cart
+      removeBtn.addEventListener('click', async () => {
+        if (!confirm('⚠️ Delete asset from cache?')) return;
+        
+        const data = readItemData();
+        const productId = data.product_id || (data.product && data.product.id);
+        
+        try {
+          const response = await fetch('/api/cart/remove', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ user_id: 1, product_id: productId })
+          });
+          
+          if (!response.ok) throw new Error('Delete operation failed');
+          
+          // Add a smooth fade out animation
+          node.style.transition = 'all 0.5s ease';
+          node.style.transform = 'translateX(-100%)';
+          node.style.opacity = '0';
+          
+          setTimeout(() => {
+            node.remove();
+            updateCartUI();
+          }, 500);
+          
+        } catch(e) {
+          alert('❌ Asset deletion failed: ' + e.message);
+        }
+      });
+    }); // Fixed: Added closing brace
+
+    // Checkout button
+    document.getElementById('checkoutBtn')?.addEventListener('click', async ()=>{
+      try {
+        const r = await fetch('/api/checkout', {
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({ user_id:1 })
+        });
+        const j = await r.json().catch(()=>null);
+        alert('Checkout result: ' + JSON.stringify(j));
+        window.updateCartCount();
+        window.location.reload();
+      } catch(e){
+        alert('Checkout failed: ' + e.message);
+      }
+    });
+
+</script>
+{% endblock %}

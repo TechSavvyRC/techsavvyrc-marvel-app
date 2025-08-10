@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Register - Marvel Collectibles{% endblock %}
+{% block body %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card border-neon">
+                <div class="card-header bg-dark text-center">
+                    <img src="/static/img/000.logo.png" alt="Marvel Collectibles" class="mb-3" style="height: 80px;">
+                    <h3 class="glow-text">QUANTUM ID REGISTRATION</h3>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('register') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                        <div class="mb-3">
+                            <label for="name" class="form-label">Designation</label>
+                            <input type="text" class="form-control bg-dark text-light border-neon" 
+                                   id="name" name="name" required
+                                   placeholder="Your designation">
+                        </div>
+                        <div class="mb-3">
+                            <label for="email" class="form-label">Quantum ID</label>
+                            <input type="email" class="form-control bg-dark text-light border-neon" 
+                                   id="email" name="email" required
+                                   placeholder="user@quantumverse.com">
+                        </div>
+                        <div class="mb-3">
+                            <label for="password" class="form-label">Security Code</label>
+                            <input type="password" class="form-control bg-dark text-light border-neon" 
+                                   id="password" name="password" required
+                                   placeholder="••••••••">
+                        </div>
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-primary btn-lg btn-neon">
+                                CREATE IDENTITY
+                            </button>
+                        </div>
+                    </form>
+                    
+                    <div class="mt-4 text-center">
+                        <div class="h-divider"></div>
+                        <p class="mt-3 mb-0">Already have Quantum ID?</p>
+                        <a href="{{ url_for('login') }}" class="btn btn-outline-secondary mt-2">
+                            ACCESS PORTAL
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

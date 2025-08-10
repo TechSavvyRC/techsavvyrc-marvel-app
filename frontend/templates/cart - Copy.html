@@ -1,0 +1,264 @@
+{% extends "base.html" %}
+{% block title %}Your Cart - Marvel Figurines{% endblock %}
+{% block body %}
+<h3>Your Cart</h3>
+{% if cart and cart["items"] %}
+<div class="card mb-3">
+    <div class="card-body">
+        <div id="cart-list" class="list-group">
+            {% for it in cart["items"] %}
+            <div class="list-group-item d-flex align-items-start" data-item='{{ it | tojson }}'>
+                {% set raw_img = it.get('image') or (it.get('product') and (it['product'].get('image') or it['product'].get('image_url'))) %}
+                {% if raw_img and (raw_img.startswith('/') or raw_img.startswith('http')) %}
+                {% set img_src = raw_img %}
+                {% elif raw_img %}
+                {% set img_src = '/static/img/' + raw_img %}
+                {% else %}
+                {% set img_src = '/static/img/000.logo.png' %}
+                {% endif %}
+                <img src="{{ img_src }}" class="thumb me-3" alt="{{ it.get('name','figurine')|e }}" onerror="this.src='/static/img/000.logo.png'" style="width:48px;height:48px;object-fit:cover;">
+                <div class="flex-fill">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <div class="fw-semibold item-name">{{ it.get('product', {}).get('name', it.get('name', 'Unknown Product')) }}</div>
+                            <div class="text-muted small">Product ID: {{ it.get('product_id', it.get('product',{}).get('id','-')) }}</div>
+                        </div>
+                        <div class="text-end">
+                            <div>
+                                <strong class="item-price" data-usd="{{ '%.2f'|format(it.price if it.price else (it.get('product',{}).get('price',0))) }}">
+                                ${{ '%.2f'|format(it.price if it.price else (it.get('product',{}).get('price',0))) }}
+                                </strong>
+                            </div>
+                            <div class="text-muted small">each</div>
+                        </div>
+                    </div>
+                    <div class="mt-2 d-flex justify-content-between align-items-center">
+                        <div class="qty-controls">
+                            <button class="btn btn-outline-secondary btn-sm dec-qty">-</button>
+                            <input type="number" class="form-control form-control-sm qty-input" value="{{ it.qty }}" min="1" style="width:72px; text-align:center;" />
+                            <button class="btn btn-outline-secondary btn-sm inc-qty">+</button>
+                            <button class="btn btn-link btn-sm remove-btn text-danger">Remove</button>
+                        </div>
+                        <div class="fw-semibold item-subtotal" data-usd="{{ '%.2f'|format((it.price * it.qty) if it.price and it.qty else 0) }}">
+                            ${{ '%.2f'|format((it.price * it.qty) if it.price and it.qty else 0) }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+<div class="d-flex justify-content-end align-items-center mb-4">
+    <div>
+        <div class="fw-bold">
+            Total (<span id="currency-label">USD</span>):
+            <span id="cart-total-usd"
+                data-usd="{{ '%.2f'|format(cart.total if cart.total is defined else (cart['items'] | sum(attribute='price') | float)) }}">
+            $0.00
+            </span>
+        </div>
+        <div class="mt-2">
+            <button id="checkoutBtn" class="btn btn-primary">Checkout</button>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="card">
+    <div class="card-body">
+        <p>Your cart is empty.</p>
+        <a href="/" class="btn btn-outline-primary">Continue shopping</a>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+{{ super() }}
+<script>
+    const RATES = {"USD":1.0,"EUR":0.92,"INR":83.0};
+
+    // Currency selector setup (same as other pages)
+    const currencySelect = document.getElementById('currency');
+    const opts = {{ currency_options|tojson }};
+    const defaultC = localStorage.getItem('currency') || '{{ default_currency }}';
+
+    // Populate currency options
+    opts.forEach(c => {
+      const o = document.createElement('option');
+      o.value = c;
+      o.text = c;
+      currencySelect.appendChild(o);
+    });
+    currencySelect.value = defaultC;
+
+    // Format prices function (same pattern as other pages)
+    function formatPrices(currency) {
+      // Format individual prices
+      document.querySelectorAll('.item-price').forEach(el => {
+        const usd = parseFloat(el.dataset.usd || '0');
+        const rate = RATES[currency] || 1.0;
+        const v = usd * rate;
+        let sym = '$';
+        if(currency === 'EUR') sym = '€';
+        if(currency === 'INR') sym = '₹';
+        el.textContent = sym + v.toFixed(2);
+      });
+
+      // Format subtotals
+      document.querySelectorAll('.item-subtotal').forEach(el => {
+        const usd = parseFloat(el.dataset.usd || '0');
+        const rate = RATES[currency] || 1.0;
+        const v = usd * rate;
+        let sym = '$';
+        if(currency === 'EUR') sym = '€';
+        if(currency === 'INR') sym = '₹';
+        el.textContent = sym + v.toFixed(2);
+      });
+
+      // Format total
+      const totalUsd = Array.from(document.querySelectorAll('.item-subtotal'))
+        .reduce((acc, el) => acc + (parseFloat(el.dataset.usd || '0')), 0);
+
+      const totalEl = document.getElementById('cart-total-usd');
+      const totalRate = RATES[currency] || 1.0;
+      const totalValue = totalUsd * totalRate;
+      let totalSym = '$';
+      if(currency === 'EUR') totalSym = '€';
+      if(currency === 'INR') totalSym = '₹';
+
+      totalEl.textContent = totalSym + totalValue.toFixed(2);
+      document.getElementById('currency-label').textContent = currency;
+    }
+
+    // Currency change handler (same as other pages)
+    currencySelect.addEventListener('change', e => {
+      const currency = e.target.value;
+      localStorage.setItem('currency', currency);
+      formatPrices(currency);
+    });
+
+    // Initial formatting
+    formatPrices(defaultC);
+
+    document.querySelectorAll('#cart-list .list-group-item').forEach(node=>{
+      const qtyInput = node.querySelector('.qty-input');
+      const inc = node.querySelector('.inc-qty');
+      const dec = node.querySelector('.dec-qty');
+      const removeBtn = node.querySelector('.remove-btn');
+
+      function computeAndDisplay(qty, priceUsd){
+        const subtotalUsd = qty * priceUsd;
+        // Update USD value in dataset
+        node.querySelector('.item-subtotal').dataset.usd = subtotalUsd.toFixed(2);
+
+        // Reformat prices using current currency
+        const currency = localStorage.getItem('currency') || '{{ default_currency }}';
+        formatPrices(currency);
+      }
+
+      inc.addEventListener('click', async ()=>{
+        let qty = parseInt(qtyInput.value||'1',10);
+        qty++;
+        qtyInput.value = qty;
+        const data = JSON.parse(node.dataset.item);
+        const priceUsd = parseFloat(node.querySelector('.item-price').dataset.usd || '0');
+        try {
+          await fetch('/api/cart/update', {
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({
+              user_id:1,
+              product_id: data.product_id || data.product.id,
+              qty: qty
+            })
+          });
+          computeAndDisplay(qty, priceUsd);
+        } catch(e){
+          alert('Failed to update cart: ' + e);
+        }
+      });
+
+      dec.addEventListener('click', async ()=>{
+        let qty = parseInt(qtyInput.value||'1',10);
+        if(qty <= 1) return;
+        qty--;
+        qtyInput.value = qty;
+        const data = JSON.parse(node.dataset.item);
+        const priceUsd = parseFloat(node.querySelector('.item-price').dataset.usd || '0');
+        try {
+          await fetch('/api/cart/update', {
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({
+              user_id:1,
+              product_id: data.product_id || data.product.id,
+              qty: qty
+            })
+          });
+          computeAndDisplay(qty, priceUsd);
+        } catch(e){
+          alert('Failed to update cart: ' + e);
+        }
+      });
+
+      qtyInput.addEventListener('change', async ()=> {
+        let qty = parseInt(qtyInput.value||'1',10);
+        if(qty < 1) qty = 1;
+        qtyInput.value = qty;
+        const data = JSON.parse(node.dataset.item);
+        const priceUsd = parseFloat(node.querySelector('.item-price').dataset.usd || '0');
+        try {
+          await fetch('/api/cart/update', {
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({
+              user_id:1,
+              product_id: data.product_id || data.product.id,
+              qty: qty
+            })
+          });
+          computeAndDisplay(qty, priceUsd);
+        } catch(e){
+          alert('Failed to update cart: ' + e);
+        }
+      });
+
+      removeBtn.addEventListener('click', async ()=>{
+        if(!confirm('Remove this item?')) return;
+        const data = JSON.parse(node.dataset.item);
+        try {
+          await fetch('/api/cart/remove', {
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({
+              user_id:1,
+              product_id: data.product_id || data.product.id
+            })
+          });
+          node.remove();
+        
+          // Update cart count globally
+          window.updateCartCount();
+          
+        } catch(e){
+          alert('Remove failed: ' + e);
+        }
+      });
+    });
+
+    document.getElementById('checkoutBtn')?.addEventListener('click', async ()=>{
+      try {
+        const r = await fetch('/api/checkout', {
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({ user_id:1 })
+        });
+        const j = await r.json();
+        alert('Checkout result: ' + JSON.stringify(j));
+        window.location.reload();
+      } catch(e){
+        alert('Checkout failed: ' + e.message);
+      }
+    });
+</script>
+{% endblock %}

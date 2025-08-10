@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>{% block title %}Marvel Figurines - Nexus Collectibles{% endblock %}</title>
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+        <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;600&display=swap" rel="stylesheet">
+        <style>
+            :root {
+                --neon-cyan: #00d4ff;
+                --neon-magenta: #ff0080;
+                --neon-green: #39ff14;
+                --dark-bg: #0a0a0a;
+                --card-bg: #1a1a1a;
+                --border-glow: #00d4ff33;
+                --text-primary: #ffffff;
+                --text-secondary: #b0b0b0;
+            }
+
+            * {
+                box-sizing: border-box;
+            }
+
+            body {
+                background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 50%, #16213e 100%);
+                color: var(--text-primary);
+                font-family: 'Exo 2', sans-serif;
+                min-height: 100vh;
+                background-attachment: fixed;
+            }
+
+            /* Animated background effect */
+            body::before {
+                content: '';
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: 
+                    radial-gradient(circle at 20% 30%, rgba(0, 212, 255, 0.1) 0%, transparent 50%),
+                    radial-gradient(circle at 80% 70%, rgba(255, 0, 128, 0.08) 0%, transparent 50%),
+                    radial-gradient(circle at 40% 80%, rgba(57, 255, 20, 0.06) 0%, transparent 50%);
+                z-index: -1;
+                animation: backgroundShift 20s ease-in-out infinite;
+            }
+
+            @keyframes backgroundShift {
+                0%, 100% { transform: translateY(0px) rotate(0deg); }
+                50% { transform: translateY(-20px) rotate(1deg); }
+            }
+
+            /* Typography */
+            h1, h2, h3, h4, h5, h6 {
+                font-family: 'Orbitron', monospace;
+                font-weight: 700;
+                text-shadow: 0 0 10px var(--neon-cyan);
+                letter-spacing: 1px;
+            }
+
+            /* Navbar */
+            .navbar {
+                background: linear-gradient(90deg, rgba(26, 26, 26, 0.95) 0%, rgba(13, 13, 13, 0.98) 100%) !important;
+                backdrop-filter: blur(10px);
+                border-bottom: 2px solid var(--border-glow);
+                box-shadow: 0 4px 20px rgba(0, 212, 255, 0.3);
+            }
+
+            .navbar-brand {
+                font-family: 'Orbitron', monospace;
+                font-weight: 900;
+                font-size: 1.5rem;
+                color: var(--neon-cyan) !important;
+                text-shadow: 0 0 15px var(--neon-cyan);
+                letter-spacing: 2px;
+                transition: all 0.3s ease;
+            }
+
+            .navbar-brand:hover {
+                transform: scale(1.05);
+                text-shadow: 0 0 25px var(--neon-cyan);
+            }
+
+            .nav-link {
+                color: var(--text-secondary) !important;
+                font-weight: 400;
+                text-transform: uppercase;
+                letter-spacing: 1px;
+                transition: all 0.3s ease;
+                position: relative;
+            }
+
+            .nav-link::after {
+                content: '';
+                position: absolute;
+                bottom: -5px;
+                left: 0;
+                width: 0;
+                height: 2px;
+                background: linear-gradient(90deg, var(--neon-cyan), var(--neon-magenta));
+                transition: width 0.3s ease;
+            }
+
+            .nav-link:hover {
+                color: var(--neon-cyan) !important;
+                text-shadow: 0 0 10px var(--neon-cyan);
+            }
+
+            .nav-link:hover::after {
+                width: 100%;
+            }
+
+            /* Cart badge */
+            .badge {
+                background: linear-gradient(45deg, var(--neon-magenta), var(--neon-cyan)) !important;
+                color: var(--dark-bg);
+                font-weight: bold;
+                box-shadow: 0 0 10px var(--neon-magenta);
+                animation: pulse 2s infinite;
+            }
+
+            @keyframes pulse {
+                0%, 100% { transform: scale(1); }
+                50% { transform: scale(1.1); }
+            }
+
+            /* Cards */
+            .card {
+                background: rgba(26, 26, 26, 0.9);
+                border: 1px solid var(--border-glow);
+                border-radius: 15px;
+                box-shadow: 
+                    0 8px 32px rgba(0, 0, 0, 0.3),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+                backdrop-filter: blur(10px);
+                transition: all 0.3s ease;
+                overflow: hidden;
+                position: relative;
+            }
+
+            .card::before {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: -100%;
+                width: 100%;
+                height: 2px;
+                background: linear-gradient(90deg, transparent, var(--neon-cyan), transparent);
+                animation: scanline 3s infinite;
+            }
+
+            @keyframes scanline {
+                0% { left: -100%; }
+                100% { left: 100%; }
+            }
+
+            .card:hover {
+                transform: translateY(-5px) scale(1.02);
+                border-color: var(--neon-cyan);
+                box-shadow: 
+                    0 15px 40px rgba(0, 212, 255, 0.4),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+            }
+
+            .card-img-top {
+                width: 100%;
+                height: auto;
+                aspect-ratio: 1/1;
+                object-fit: cover;
+                background: var(--card-bg);
+                border-top-left-radius: 15px;
+                border-top-right-radius: 15px;
+                filter: brightness(0.9) contrast(1.1);
+                transition: all 0.3s ease;
+            }
+
+            .card:hover .card-img-top {
+                filter: brightness(1.1) contrast(1.2);
+                transform: scale(1.05);
+            }
+
+            .card-body {
+                color: var(--text-primary);
+            }
+
+            .card-title {
+                color: var(--neon-cyan);
+                font-family: 'Orbitron', monospace;
+                font-size: 1.1rem;
+                text-shadow: 0 0 5px var(--neon-cyan);
+            }
+
+            .card-text {
+                color: var(--text-secondary);
+                line-height: 1.6;
+            }
+
+            /* Buttons */
+            .btn-primary {
+                background: linear-gradient(45deg, var(--neon-cyan), #0099cc);
+                border: none;
+                color: var(--dark-bg);
+                font-weight: 600;
+                text-transform: uppercase;
+                letter-spacing: 1px;
+                padding: 10px 20px;
+                border-radius: 25px;
+                transition: all 0.3s ease;
+                box-shadow: 0 4px 15px rgba(0, 212, 255, 0.4);
+                position: relative;
+                overflow: hidden;
+            }
+
+            .btn-primary::before {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: -100%;
+                width: 100%;
+                height: 100%;
+                background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+                transition: left 0.5s ease;
+            }
+
+            .btn-primary:hover::before {
+                left: 100%;
+            }
+
+            .btn-primary:hover {
+                transform: scale(1.05);
+                box-shadow: 0 6px 20px rgba(0, 212, 255, 0.6);
+                background: linear-gradient(45deg, #00f0ff, var(--neon-cyan));
+            }
+
+            .btn-outline-secondary {
+                border: 2px solid var(--border-glow);
+                color: var(--text-secondary);
+                background: transparent;
+                border-radius: 20px;
+                font-weight: 500;
+                text-transform: uppercase;
+                letter-spacing: 0.5px;
+                transition: all 0.3s ease;
+            }
+
+            .btn-outline-secondary:hover {
+                background: var(--neon-magenta);
+                border-color: var(--neon-magenta);
+                color: var(--dark-bg);
+                box-shadow: 0 4px 15px rgba(255, 0, 128, 0.4);
+                transform: scale(1.05);
+            }
+
+            .btn-success {
+                background: linear-gradient(45deg, var(--neon-green), #2ecc71);
+                border: none;
+                color: var(--dark-bg);
+                font-weight: 600;
+                text-transform: uppercase;
+                letter-spacing: 1px;
+                padding: 10px 20px;
+                border-radius: 25px;
+                transition: all 0.3s ease;
+                box-shadow: 0 4px 15px rgba(57, 255, 20, 0.4);
+            }
+
+            .btn-success:hover {
+                transform: scale(1.05);
+                box-shadow: 0 6px 20px rgba(57, 255, 20, 0.6);
+            }
+
+            /* Form controls */
+            .form-control, .form-select {
+                background: rgba(26, 26, 26, 0.8);
+                border: 1px solid var(--border-glow);
+                color: var(--text-primary);
+                border-radius: 10px;
+                transition: all 0.3s ease;
+            }
+
+            .form-control:focus, .form-select:focus {
+                background: rgba(26, 26, 26, 0.9);
+                border-color: var(--neon-cyan);
+                box-shadow: 0 0 0 0.2rem rgba(0, 212, 255, 0.25);
+                color: var(--text-primary);
+            }
+
+            .form-control::placeholder {
+                color: var(--text-secondary);
+            }
+
+            /* Currency selector */
+            .currency-select {
+                width: 120px;
+                background: rgba(26, 26, 26, 0.9);
+                border: 1px solid var(--border-glow);
+                color: var(--neon-cyan);
+                font-weight: 600;
+                border-radius: 10px;
+            }
+
+            .currency-select:focus {
+                border-color: var(--neon-cyan);
+                box-shadow: 0 0 10px rgba(0, 212, 255, 0.3);
+            }
+
+            /* Price styling */
+            .price {
+                color: var(--neon-green);
+                font-family: 'Orbitron', monospace;
+                font-weight: 700;
+                text-shadow: 0 0 5px var(--neon-green);
+            }
+
+            /* Thumbnail images */
+            .thumb {
+                width: 96px;
+                height: 64px;
+                object-fit: cover;
+                background: var(--card-bg);
+                border-radius: 10px;
+                border: 1px solid var(--border-glow);
+                filter: brightness(0.9);
+                transition: all 0.3s ease;
+            }
+
+            .thumb:hover {
+                filter: brightness(1.1);
+                border-color: var(--neon-cyan);
+            }
+
+            /* Container styling */
+            .container {
+                position: relative;
+                z-index: 1;
+            }
+
+            /* List group items for cart */
+            .list-group-item {
+                background: rgba(26, 26, 26, 0.8);
+                border: 1px solid var(--border-glow);
+                color: var(--text-primary);
+                margin-bottom: 10px;
+                border-radius: 15px;
+                transition: all 0.3s ease;
+            }
+
+            .list-group-item:hover {
+                background: rgba(26, 26, 26, 0.95);
+                border-color: var(--neon-cyan);
+                transform: translateX(5px);
+            }
+
+            /* Quantity controls */
+            .qty-controls {
+                display: flex;
+                align-items: center;
+                gap: 5px;
+            }
+
+            .qty-input {
+                width: 70px !important;
+                text-align: center;
+                background: rgba(0, 212, 255, 0.1);
+                border: 1px solid var(--neon-cyan);
+                color: var(--neon-cyan);
+                font-weight: 600;
+            }
+
+            /* Scrollbar styling */
+            ::-webkit-scrollbar {
+                width: 8px;
+            }
+
+            ::-webkit-scrollbar-track {
+                background: var(--dark-bg);
+            }
+
+            ::-webkit-scrollbar-thumb {
+                background: linear-gradient(45deg, var(--neon-cyan), var(--neon-magenta));
+                border-radius: 10px;
+            }
+
+            ::-webkit-scrollbar-thumb:hover {
+                background: linear-gradient(45deg, var(--neon-magenta), var(--neon-green));
+            }
+
+            /* Loading animation */
+            @keyframes glow {
+                0%, 100% { text-shadow: 0 0 5px currentColor; }
+                50% { text-shadow: 0 0 20px currentColor, 0 0 30px currentColor; }
+            }
+
+            .glow-text {
+                animation: glow 2s ease-in-out infinite;
+            }
+
+            /* Responsive adjustments */
+            @media (max-width: 768px) {
+                .navbar-brand {
+                    font-size: 1.2rem;
+                    letter-spacing: 1px;
+                }
+                
+                .card {
+                    margin-bottom: 1rem;
+                }
+                
+                h3 {
+                    font-size: 1.5rem;
+                }
+            }
+        </style>
+        {% block head %}{% endblock %}
+    </head>
+    <body class="bg-dark">
+        <nav class="navbar navbar-expand-lg navbar-dark">
+            <div class="container-fluid">
+                <a class="navbar-brand glow-text" href="/">⚡ Marvel COLLECTIBLES</a>
+                <div class="collapse navbar-collapse">
+                    <ul class="navbar-nav me-auto">
+                        <li class="nav-item"><a class="nav-link" href="/">Featured Products</a></li>
+                        <li class="nav-item"><a class="nav-link" href="/products">Collectibles</a></li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/cart">
+                            Cart
+                            <span id="cart-count" class="badge bg-secondary ms-1">0</span>
+                            </a>
+                        </li>
+                    </ul>
+                    <div class="d-flex align-items-center">
+                        <select id="currency" class="form-select form-select-sm currency-select me-2"></select>
+
+                        <!-- User Authentication Section -->
+                        <ul class="navbar-nav">
+                            {% if current_user.is_authenticated %}
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle d-flex align-items-center" 
+                                   href="#" id="userDropdown" role="button" 
+                                   data-bs-toggle="dropdown" aria-expanded="false">
+                                    <!-- User Avatar with Sci-Fi Effect -->
+                                    <div class="avatar-container me-2">
+                                        <div class="avatar-glow"></div>
+                                        <img src="/static/img/avatar.png" 
+                                             class="avatar-img rounded-circle" 
+                                             alt="{{ current_user.name }}"
+                                             onerror="this.src='/static/img/000.logo.png'">
+                                    </div>
+                                    <span class="user-name">{{ current_user.name }}</span>
+                                </a>
+                                <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end" 
+                                    aria-labelledby="userDropdown">
+                                    <li><a class="dropdown-item" href="#">
+                                        <i class="bi bi-person me-2"></i>Profile
+                                    </a></li>
+                                    <li><a class="dropdown-item" href="#">
+                                        <i class="bi bi-gear me-2"></i>Settings
+                                    </a></li>
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li><a class="dropdown-item text-danger" href="{{ url_for('logout') }}">
+                                        <i class="bi bi-power me-2"></i>Logout
+                                    </a></li>
+                                </ul>
+                            </li>
+                            {% else %}
+                            <li class="nav-item">
+                                <a class="nav-link btn btn-outline-primary btn-sm me-2" 
+                                   href="{{ url_for('login') }}">
+                                    <i class="bi bi-key me-1"></i>Login
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link btn btn-primary btn-sm" 
+                                   href="{{ url_for('register') }}">
+                                    <i class="bi bi-person-plus me-1"></i>Register
+                                </a>
+                            </li>
+                            {% endif %}
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </nav>
+        <div class="container py-4">
+            {% block body %}{% endblock %}
+        </div>
+        {% block scripts %}
+        <script>
+            const RATES = {"USD":1.0,"EUR":0.92,"INR":83.0};
+
+            // build currency selector safely
+            (function initCurrency() {
+              const currencySelect = document.getElementById('currency');
+              if (!currencySelect) return;
+              const opts = {{ currency_options|tojson }};
+              const defaultC = localStorage.getItem('currency') || '{{ default_currency }}';
+              opts.forEach(c => {
+                const o = document.createElement('option');
+                o.value = c; o.text = c;
+                currencySelect.appendChild(o);
+              });
+              currencySelect.value = defaultC;
+
+              function formatPrices(currency){
+                document.querySelectorAll('.price').forEach(el=>{
+                  const usd = parseFloat(el.dataset.usd || el.textContent.replace(/[^0-9.]/g,'')||'0');
+                  const rate = RATES[currency] || 1.0;
+                  const v = usd * rate;
+                  let sym = ';
+                  if(currency==='EUR') sym='€';
+                  if(currency==='INR') sym='₹';
+                  el.textContent = sym + v.toFixed(2);
+                });
+              }
+              currencySelect.addEventListener('change', e => {
+                localStorage.setItem('currency', e.target.value);
+                formatPrices(e.target.value);
+              });
+              // init prices
+              formatPrices(currencySelect.value);
+            })();
+
+            // Function to update cart count - USE /api/cart?user_id=1 and sum qty
+            window.updateCartCount = async function() {
+                try {
+                    const response = await fetch('/api/cart/count', { 
+                        cache: 'no-store' 
+                    });
+                    if (!response.ok) return;
+                    const data = await response.json();
+                    document.getElementById('cart-count').textContent = data.count || 0;
+                } catch (error) {
+                    console.error('Cart count update failed:', error);
+                    // Fallback to DOM calculation if available
+                    const qtyInputs = document.querySelectorAll('.qty-input');
+                    if (qtyInputs.length) {
+                      const count = [...qtyInputs].reduce((sum, el) => 
+                        sum + (parseInt(el.value) || 0), 0
+                      );
+                    document.getElementById('cart-count').textContent = '0';
+                 }
+              }
+            }
+            //window.updateCartCount = async function() {
+            //  try {
+            //    const response = await fetch('/api/cart/count?user_id=1', { cache: 'no-store' });
+            //    if (!response.ok) return;
+            //    const data = await response.json();
+            //    document.getElementById('cart-count').textContent = data.count || 0;
+            //  } catch (error) {
+            //    console.error('Cart count update failed:', error);
+            //    // Fallback to DOM calculation if available
+            //    const qtyInputs = document.querySelectorAll('.qty-input');
+            //    if (qtyInputs.length) {
+            //      const count = [...qtyInputs].reduce((sum, el) => 
+            //        sum + (parseInt(el.value) || 0), 0
+            //      );
+            //      document.getElementById('cart-count').textContent = count;
+            //    }
+            //  }
+            //}
+
+            // Initialize on page load
+            document.addEventListener('DOMContentLoaded', window.updateCartCount);
+        </script>
+        {% endblock %}
+    </body>
+</html>

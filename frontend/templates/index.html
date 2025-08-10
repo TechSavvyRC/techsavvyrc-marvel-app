@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Home - Marvel Collectibles{% endblock %}
+{% block body %}
+<h3 class="glow-text mb-4">⚡ Featured Collectibles</h3>
+<div id="grid" class="row">
+    {% for p in products %}
+    <div class="col-md-4 mb-3">
+        <div class="card h-100">
+            {% set raw_img = p.get('image') if p.get('image') else '000.logo.png' %}
+            {% if raw_img.startswith('/') or raw_img.startswith('http') %}
+            {% set img_src = raw_img %}
+            {% else %}
+            {% set img_src = '/static/img/' + raw_img %}
+            {% endif %}
+            <img src="{{ img_src }}" class="card-img-top" alt="{{ p.name|e }}" onerror="this.src='/static/img/000.logo.png'">
+            <div class="card-body d-flex flex-column">
+                <h5 class="card-title">{{ p.name }}</h5>
+                <p class="card-text">{{ p.description }}</p>
+                <p class="card-text mt-auto"><strong class="price" data-usd="{{ '%.2f'|format(p.price) }}">${{ '%.2f'|format(p.price) }}</strong></p>
+                <div>
+                    <a href="/product/{{ p.id }}" class="btn btn-primary">View</a>
+                    <button class="btn btn-outline-secondary add-to-cart" data-product='{{ p | tojson }}'>Add to Cart</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}
+{% block scripts %}
+{{ super() }}
+<script>
+    // currency setup (base.html already populated, but keep format function)
+    (function pageInit() {
+      const currencySelect = document.getElementById('currency');
+      if (!currencySelect) return;
+      const opts = {{ currency_options|tojson }};
+      const defaultC = localStorage.getItem('currency') || '{{ default_currency }}';
+      // if currencySelect already has options (from base), skip repopulating
+      if (!currencySelect.options.length) {
+        opts.forEach(c => {
+          const o = document.createElement('option'); o.value = c; o.text = c; currencySelect.appendChild(o);
+        });
+      }
+      currencySelect.value = defaultC;
+
+      function formatPrices(currency){
+        document.querySelectorAll('.price').forEach(el=>{
+          const usd = parseFloat(el.dataset.usd || el.textContent.replace(/[^0-9.]/g,'')||'0');
+          const rate = {"USD":1.0,"EUR":0.92,"INR":83.0}[currency] || 1.0;
+          const v = usd * rate;
+          let sym = '$';
+          if(currency==='EUR') sym='€';
+          if(currency==='INR') sym='₹';
+          el.textContent = sym + v.toFixed(2);
+        });
+      }
+      currencySelect.addEventListener('change', e => {
+        localStorage.setItem('currency', e.target.value);
+        formatPrices(e.target.value);
+      });
+      formatPrices(currencySelect.value);
+    })();
+
+    // Add-to-cart with cart count update
+    document.querySelectorAll('.add-to-cart').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const product = JSON.parse(btn.getAttribute('data-product'));
+        const payload = {
+          user_id: 1,
+          item: {
+            product_id: product.id,
+            qty: 1,
+            price: product.price
+          }
+        };
+
+        try {
+          const response = await fetch('/api/cart/add', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(payload)
+          });
+
+          if (!response.ok) {
+            const txt = await response.text().catch(()=>response.statusText);
+            console.error("Add to cart failed:", response.status, txt);
+            alert(`Add to cart failed: ${response.status} - ${txt}`);
+            return;
+          }
+
+          // success -> refresh cart count from authoritative endpoint
+          await window.updateCartCount();
+
+        } catch (error) {
+          console.error("Network error:", error);
+          alert("Network error. Please try again.");
+        }
+      });
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,24 @@
+fastapi==0.95.2
+uvicorn[standard]==0.22.0
+requests==2.31.0
+python-json-logger==2.0.7
+prometheus-client==0.16.0
+
+# OpenTelemetry core & exporter (aligned)
+opentelemetry-api==1.24.0
+opentelemetry-sdk==1.24.0
+opentelemetry-exporter-otlp==1.24.0
+opentelemetry-semantic-conventions==0.45b0
+
+# Instrumentation packages in the same release series
+opentelemetry-instrumentation-fastapi==0.45b0
+opentelemetry-instrumentation-requests==0.45b0
+
+flask==2.3.3
+gunicorn==21.2.0
+aiohttp==3.8.5
+Flask-Login==0.6.2
+Flask-WTF==1.1.1
+Flask-Talisman==1.0.0
+Werkzeug>=2.3.7,<3.0
+#sqlite3

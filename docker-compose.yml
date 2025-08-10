@@ -1,0 +1,94 @@
+services:
+  otel-collector:
+    image: otel/opentelemetry-collector:0.70.0
+    command: ["--config=/etc/otel-collector-config.yaml"]
+    volumes:
+      - ./otel-collector-config.yaml:/etc/otel-collector-config.yaml
+    ports:
+      - "4318:4318"
+      - "4317:4317"
+
+  product-service:
+    build:
+      context: .
+      dockerfile: product-service/Dockerfile
+    environment:
+      - SERVICE_NAME=product-service
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318/v1/traces
+      - PROM_PORT=9001
+    ports:
+      - "8001:8000"
+
+  payment-service:
+    build:
+      context: .
+      dockerfile: payment-service/Dockerfile
+    environment:
+      - SERVICE_NAME=payment-service
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318/v1/traces
+      - PROM_PORT=9002
+    ports:
+      - "8002:8000"
+
+  cart-service:
+    build:
+      context: .
+      dockerfile: cart-service/Dockerfile
+    environment:
+      - SERVICE_NAME=cart-service
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318/v1/traces
+      - PROM_PORT=9004
+    ports:
+      - "8004:8000"
+
+  user-service:
+    build:
+      context: .
+      dockerfile: user-service/Dockerfile
+    environment:
+      - SERVICE_NAME=user-service
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318/v1/traces
+      - PROM_PORT=9005
+    ports:
+      - "8005:8000"
+
+  order-service:
+    build:
+      context: .
+      dockerfile: order-service/Dockerfile
+    environment:
+      - SERVICE_NAME=order-service
+      - PRODUCT_URL=http://product-service:8000
+      - PAYMENT_URL=http://payment-service:8000
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318/v1/traces
+      - PROM_PORT=9003
+    ports:
+      - "8003:8000"
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    environment:
+      - PRODUCT_URL=http://product-service:8000
+      - CART_URL=http://cart-service:8000
+      - ORDER_URL=http://order-service:8000/checkout
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318/v1/traces
+    ports:
+      - "5000:5000"
+
+  loadgen:
+    image: python:3.11-slim
+    volumes:
+      - ./:/app
+    working_dir: /app
+    command: ["python", "load_generator.py"]
+    environment:
+      - FRONTEND_URL=http://frontend:5000
+      - TARGET_TPS=25
+      - FAIL_RATIO=0.05
+    depends_on:
+      - frontend
+      - order-service
+      - product-service
+      - payment-service
